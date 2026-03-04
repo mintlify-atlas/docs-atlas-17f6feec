@@ -1,0 +1,303 @@
+---
+title: Game Roadmap
+description: Progression from Snake to Chess, testing game-agnostic event grammar at increasing complexity
+---
+
+## Current Status
+
+<CardGroup cols={2}>
+  <Card title="Snake" icon="check" color="#10b981">
+    **Proof of Concept: Complete**
+    
+    95% physical validity, 100% rule validity. Model learns movement, growth, and collision rules from event sequences.
+  </Card>
+  <Card title="Pac-Man" icon="drafting-compass" color="#f59e0b">
+    **Status: Designed**
+    
+    Specification complete. Ready for implementation.
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card title="Survivor" icon="thought-bubble" color="#6366f1">
+    **Status: Fantasizing**
+    
+    Concept stage. Will test massive entity scale.
+  </Card>
+  <Card title="Chess" icon="ghost" color="#8b5cf6">
+    **Status: AlphaGone**
+    
+    The final boss. No physics, turn-based, two-player.
+  </Card>
+</CardGroup>
+
+---
+
+## Game Progression
+
+The system is **game-agnostic** by design. Each game in the roadmap tests the event grammar approach at increasing complexity:
+
+| # | Game | Status | Tests |
+|---|------|--------|-------|
+| 1 | **Snake** | ✅ Proof of Concept | Movement, growth, conditional self-collision |
+| 2 | **Pac-Man** | 🎨 Designed | Multi-entity, enemy AI, buff-conditional rules |
+| 3 | **Survivor** | 💭 Fantasizing | Massive entity scale, build paths, wave structure |
+| 4 | **Chess** | 👻 AlphaGone | No physics, turn-based, two-player |
+
+<Info>
+  If chess works, the system is genuinely game-agnostic — not just "action-game-agnostic."
+</Info>
+
+---
+
+## Snake (Complete)
+
+**What it tests**: Core event-driven mechanics
+
+- ✅ **Movement physics**: One cell per tick, grid-based
+- ✅ **Conditional growth**: Eating → body length increases
+- ✅ **Self-collision**: Death when head hits body
+- ✅ **Legal actions**: Cannot reverse direction
+- ✅ **Event sequences**: INPUT → MOVE → EAT → GROW → FOOD_SPAWN
+
+**Results**: 31K parameters, 200 episodes, 5000 training steps
+
+- **Physical validity**: 95% — moves are adjacent cells, positions stay in bounds
+- **Rule validity**: 100% — EAT→GROW+FOOD_SPAWN, DIE→EOS
+- **Loss**: 4.47 → 0.25 (random baseline: ln(74) ≈ 4.3)
+
+The model learned Snake's grammar without explicit rules. This validates the core premise.
+
+<Note>
+  See the [Snake documentation](/games/snake) for full implementation details.
+</Note>
+
+---
+
+## Pac-Man (Designed)
+
+**What it tests**: Multi-entity coordination and buff-conditional rules
+
+### Key Challenges
+
+1. **Multiple enemies**: Four ghosts with different AI behaviors (Blinky, Pinky, Inky, Clyde)
+2. **Buff system**: Power pellet temporarily reverses predator/prey relationship
+3. **Conditional rules**: 
+   - Normal state: Ghost collision → DIE
+   - Powered state: Ghost collision → EAT_GHOST → SCORE
+4. **Entity identity**: Events must distinguish between ghosts by name
+5. **Simultaneous agents**: Player + 4 ghosts act on same tick
+
+### Expected Events
+
+- `INPUT_U/D/L/R` — Player directional input
+- `MOVE` — Player or ghost moves
+- `EAT_PELLET` — Player eats small pellet
+- `EAT_POWER` — Player eats power pellet
+- `POWER_START` — Buff activates
+- `POWER_END` — Buff expires
+- `EAT_GHOST` — Player eats frightened ghost (powered state)
+- `GHOST_RESPAWN` — Eaten ghost returns to base
+- `DIE_GHOST` — Ghost collision while unpowered
+- `SCORE` — Score update event
+
+### Why Pac-Man?
+
+Pac-Man tests whether the model can learn:
+- **State-dependent rules**: Same collision, different outcome based on power-up state
+- **Multi-agent coordination**: Predicting ghost movements alongside player
+- **Entity tracking**: Remembering which ghost is where
+
+If the model learns that `POWER_START` changes collision semantics, that's **conditional rule emergence** — a Tier 2 validation.
+
+---
+
+## Survivor (Fantasizing)
+
+**What it tests**: Massive entity scale and build systems
+
+### Concept
+
+Inspired by Vampire Survivors:
+- Player moves freely in 2D space
+- Waves of enemies spawn over time
+- Player collects XP to level up and choose upgrades
+- Build synergies emerge from upgrade choices
+
+### Key Challenges
+
+1. **Massive entity count**: 100+ enemies on screen
+2. **Upgrade trees**: Conditional abilities that modify event sequences
+3. **Wave structure**: Enemy spawning follows time-based patterns
+4. **Build paths**: Different upgrade sequences create distinct playstyles
+
+### Expected Events
+
+- `WAVE_START` — New wave begins
+- `ENEMY_SPAWN` — Enemy enters field
+- `ATTACK` — Player weapon fires
+- `HIT` — Projectile hits enemy
+- `ENEMY_DIE` — Enemy defeated
+- `XP_DROP` — XP spawns at death location
+- `XP_COLLECT` — Player picks up XP
+- `LEVEL_UP` — Player gains level
+- `UPGRADE_SELECT` — Player chooses upgrade
+
+### Why Survivor?
+
+Survivor tests whether the model can:
+- **Scale to high entity counts**: Track 100+ entities without collapse
+- **Learn build paths**: Recognize that certain upgrade sequences create synergies
+- **Predict wave structure**: Anticipate spawn patterns over long time horizons
+
+This is where **archetype discovery** becomes essential. Different upgrade paths should emerge as distinct statistical patterns.
+
+---
+
+## Chess (AlphaGone)
+
+**What it tests**: Turn-based, no-physics, two-player games
+
+### Key Challenges
+
+1. **No physics**: Movement is rule-based, not collision-based
+2. **Turn-based**: Players alternate instead of acting simultaneously
+3. **Two-player**: Opponent actions must be predicted, not just observed
+4. **Complex rules**: Castling, en passant, promotion, check/checkmate
+5. **Long-horizon planning**: Good moves depend on 5+ turns ahead
+
+### Expected Events
+
+- `MOVE` — Piece moves from A1 to A4
+- `CAPTURE` — Piece takes opponent piece
+- `CASTLE` — Special king+rook move
+- `PROMOTE` — Pawn reaches back rank
+- `CHECK` — King under attack
+- `CHECKMATE` — Game ends
+
+### Why Chess?
+
+Chess is the **final test** of game-agnosticism:
+- No collision physics (unlike Snake, Pac-Man, Survivor)
+- No real-time coordination (pure turn-based)
+- Opponent modeling required (two-player zero-sum)
+
+If the transformer can learn chess rules from event sequences, the approach is truly general.
+
+<Info>
+  Training data could come from **Lichess API** — millions of annotated games in PGN format, easily converted to event sequences.
+</Info>
+
+---
+
+## Complexity Progression
+
+Each game adds new capabilities:
+
+| Capability | Snake | Pac-Man | Survivor | Chess |
+|------------|:-----:|:-------:|:--------:|:-----:|
+| **Movement physics** | ✓ | ✓ | ✓ | ✗ |
+| **Collision rules** | ✓ | ✓ | ✓ | ✗ |
+| **Multi-entity** | ✗ | ✓ | ✓ | ✓ |
+| **Conditional rules** | ✓ | ✓ | ✓ | ✓ |
+| **Buff system** | ✗ | ✓ | ✓ | ✗ |
+| **Upgrade trees** | ✗ | ✗ | ✓ | ✗ |
+| **Turn-based** | ✗ | ✗ | ✗ | ✓ |
+| **Two-player** | ✗ | ✗ | ✗ | ✓ |
+| **Entity count** | 2 | 5 | 100+ | 32 |
+
+This progression ensures that each game validates new aspects of the event grammar hypothesis.
+
+---
+
+## The Endgame: Archetype-Driven Progression
+
+The long-term vision is to **identify player archetypes from learned event grammar** and use them to drive progression systems.
+
+### Concept
+
+Instead of hand-designing progression systems, let the model discover how players naturally play, then offer skills that complement their style.
+
+```
+1. Player plays normally
+2. Event stream records gameplay
+3. Trained model classifies trace → archetype
+4. Game offers skills that complement their natural style
+```
+
+### Example: Snake Archetypes
+
+From the README, here are hypothetical archetypes the model might discover:
+
+<CardGroup cols={2}>
+  <Card title="Wall Hugger" icon="border-outer">
+    **Pattern**: Moves parallel to walls frequently
+    
+    **Unlock**: "Wall Slide" — speed +1 when moving parallel to a wall
+  </Card>
+  <Card title="Food Chaser" icon="apple-core">
+    **Pattern**: Moves toward food aggressively
+    
+    **Unlock**: "Scent" — directional arrow toward food from anywhere
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card title="Coiler" icon="circle-nodes">
+    **Pattern**: Coils body tightly in small area
+    
+    **Unlock**: "Phase" — pass through your own tail once per life
+  </Card>
+  <Card title="Space Filler" icon="maximize">
+    **Pattern**: Long straight runs without turning
+    
+    **Unlock**: "Momentum" — every 5th move without turning is free
+  </Card>
+</CardGroup>
+
+<Note>
+  These archetypes aren't hand-labeled. They emerge as **statistical regularities** in the learned grammar. The model finds the pattern.
+</Note>
+
+### Why This Matters
+
+Imagine this applied to a real game:
+
+> **Call of Duty: Zombies** that gives you piercing bullets if you're a trainer or longer mags if you're camping behind claymores. Of course at that point we could buff the mobs to break the train or jump claymores, too.
+
+The game adapts to how you naturally play, without you filling out a survey or choosing a class.
+
+---
+
+## Implementation Roadmap
+
+From the project README:
+
+- [x] Snake game + event stream
+- [x] Hybrid keyframe+delta tokenizer (74 tokens)
+- [x] GameGPT transformer (31K params, pure Python)
+- [x] Train on Snake traces — **Tier 1 (valid behavior): 95% physical, 100% rule**
+- [ ] Evaluate Tier 2 (conditional rule emergence)
+- [ ] Evaluate Tier 3 (play style / archetype emergence)
+- [ ] Visualizers
+- [ ] Performance optimization
+- [ ] Ouroboros (model plays against itself)
+- [ ] **Pac-Man implementation and training**
+- [ ] Archetype-based progression system prototype
+- [ ] **Survivor implementation**
+- [ ] **Chess** (Lichess data integration)
+
+---
+
+## Contributing
+
+The most valuable contributions right now:
+
+- Feedback on tokenization approaches — this is the core unsolved problem
+- Alternative games that would test capabilities not yet considered
+- Connections to related work (world models, player modeling, event sourcing)
+- Experience reports from applying similar ideas
+
+<Info>
+  See the main [README](https://github.com/yourproject/game-grammar) for contribution guidelines.
+</Info>

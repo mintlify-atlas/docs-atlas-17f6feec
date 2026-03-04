@@ -1,0 +1,286 @@
+---
+title: "Core Types"
+description: "Foundation types, enums, and constants for the game-grammar pipeline"
+---
+
+Core types and data structures used throughout the Game Grammar system for representing game state, events, and actions.
+
+## Action
+
+Enum representing directional actions in the game.
+
+```python
+from game_grammar.core import Action
+
+class Action(Enum):
+    UP = "UP"
+    DOWN = "DOWN"
+    LEFT = "LEFT"
+    RIGHT = "RIGHT"
+```
+
+### Values
+
+<ParamField path="UP" type="str">
+  Move up (value: "UP")
+</ParamField>
+
+<ParamField path="DOWN" type="str">
+  Move down (value: "DOWN")
+</ParamField>
+
+<ParamField path="LEFT" type="str">
+  Move left (value: "LEFT")
+</ParamField>
+
+<ParamField path="RIGHT" type="str">
+  Move right (value: "RIGHT")
+</ParamField>
+
+## Salience
+
+Integer enum defining event priority levels for the game-grammar pipeline.
+
+```python
+from game_grammar.core import Salience
+
+class Salience(IntEnum):
+    TICK = 0
+    MOVEMENT = 1
+    COLLISION = 2
+    RULE_EFFECT = 3
+    PHASE = 4
+```
+
+### Values
+
+<ParamField path="TICK" type="int">
+  Lowest priority - time tick events (value: 0)
+</ParamField>
+
+<ParamField path="MOVEMENT" type="int">
+  Movement events (value: 1)
+</ParamField>
+
+<ParamField path="COLLISION" type="int">
+  Collision detection events (value: 2)
+</ParamField>
+
+<ParamField path="RULE_EFFECT" type="int">
+  Rule application effects (value: 3)
+</ParamField>
+
+<ParamField path="PHASE" type="int">
+  Highest priority - phase transitions (value: 4)
+</ParamField>
+
+## Event
+
+Immutable dataclass representing a game event with metadata.
+
+```python
+from game_grammar.core import Event, Salience
+
+@dataclass(frozen=True)
+class Event:
+    type: str
+    entity: str
+    payload: dict
+    tick: int
+    salience: Salience
+```
+
+### Fields
+
+<ParamField path="type" type="str" required>
+  The type identifier for this event (e.g., "MOVE", "COLLISION", "SCORE")
+</ParamField>
+
+<ParamField path="entity" type="str" required>
+  The entity this event is associated with (e.g., "snake", "food")
+</ParamField>
+
+<ParamField path="payload" type="dict" required>
+  Additional event data as a dictionary
+</ParamField>
+
+<ParamField path="tick" type="int" required>
+  The game tick when this event occurred
+</ParamField>
+
+<ParamField path="salience" type="Salience" required>
+  Priority level for event processing
+</ParamField>
+
+<Note>
+  Event is frozen (immutable) - instances cannot be modified after creation.
+</Note>
+
+### Example
+
+```python
+from game_grammar.core import Event, Salience
+
+event = Event(
+    type="COLLISION",
+    entity="snake",
+    payload={"position": (5, 5)},
+    tick=42,
+    salience=Salience.COLLISION
+)
+```
+
+## SnakeState
+
+Mutable dataclass representing the complete state of a Snake game.
+
+```python
+from game_grammar.core import SnakeState, Action
+
+@dataclass
+class SnakeState:
+    head: tuple[int, int]
+    body: list[tuple[int, int]]
+    direction: Action
+    food: tuple[int, int]
+    score: int
+    alive: bool
+    tick: int
+```
+
+### Fields
+
+<ParamField path="head" type="tuple[int, int]" required>
+  Current (x, y) position of the snake's head
+</ParamField>
+
+<ParamField path="body" type="list[tuple[int, int]]" required>
+  List of (x, y) positions representing the snake's body segments
+</ParamField>
+
+<ParamField path="direction" type="Action" required>
+  Current movement direction of the snake
+</ParamField>
+
+<ParamField path="food" type="tuple[int, int]" required>
+  Current (x, y) position of the food
+</ParamField>
+
+<ParamField path="score" type="int" required>
+  Current score (typically number of food items eaten)
+</ParamField>
+
+<ParamField path="alive" type="bool" required>
+  Whether the snake is still alive (True) or has collided (False)
+</ParamField>
+
+<ParamField path="tick" type="int" required>
+  Current game tick counter
+</ParamField>
+
+### Example
+
+```python
+from game_grammar.core import SnakeState, Action
+
+state = SnakeState(
+    head=(5, 5),
+    body=[(4, 5), (3, 5)],
+    direction=Action.RIGHT,
+    food=(8, 3),
+    score=2,
+    alive=True,
+    tick=0
+)
+```
+
+## DIR_DELTA
+
+Mapping from Action enum to coordinate deltas for movement.
+
+```python
+from game_grammar.core import DIR_DELTA, Action
+
+DIR_DELTA: dict[Action, tuple[int, int]] = {
+    Action.UP:    ( 0, -1),
+    Action.DOWN:  ( 0,  1),
+    Action.LEFT:  (-1,  0),
+    Action.RIGHT: ( 1,  0),
+}
+```
+
+### Usage
+
+<ResponseField name="Action.UP" type="tuple[int, int]">
+  (0, -1) - Move up decreases y coordinate
+</ResponseField>
+
+<ResponseField name="Action.DOWN" type="tuple[int, int]">
+  (0, 1) - Move down increases y coordinate
+</ResponseField>
+
+<ResponseField name="Action.LEFT" type="tuple[int, int]">
+  (-1, 0) - Move left decreases x coordinate
+</ResponseField>
+
+<ResponseField name="Action.RIGHT" type="tuple[int, int]">
+  (1, 0) - Move right increases x coordinate
+</ResponseField>
+
+### Example
+
+```python
+from game_grammar.core import DIR_DELTA, Action
+
+# Calculate new position
+current_pos = (5, 5)
+direction = Action.RIGHT
+dx, dy = DIR_DELTA[direction]
+new_pos = (current_pos[0] + dx, current_pos[1] + dy)  # (6, 5)
+```
+
+## OPPOSITE
+
+Mapping from each Action to its opposite direction.
+
+```python
+from game_grammar.core import OPPOSITE, Action
+
+OPPOSITE: dict[Action, Action] = {
+    Action.UP:    Action.DOWN,
+    Action.DOWN:  Action.UP,
+    Action.LEFT:  Action.RIGHT,
+    Action.RIGHT: Action.LEFT,
+}
+```
+
+### Usage
+
+<ResponseField name="Action.UP" type="Action">
+  Action.DOWN - Opposite of up is down
+</ResponseField>
+
+<ResponseField name="Action.DOWN" type="Action">
+  Action.UP - Opposite of down is up
+</ResponseField>
+
+<ResponseField name="Action.LEFT" type="Action">
+  Action.RIGHT - Opposite of left is right
+</ResponseField>
+
+<ResponseField name="Action.RIGHT" type="Action">
+  Action.LEFT - Opposite of right is left
+</ResponseField>
+
+### Example
+
+```python
+from game_grammar.core import OPPOSITE, Action
+
+# Prevent 180-degree turns
+current_direction = Action.RIGHT
+requested_direction = Action.LEFT
+
+if requested_direction == OPPOSITE[current_direction]:
+    print("Invalid move: cannot reverse direction")
+```
