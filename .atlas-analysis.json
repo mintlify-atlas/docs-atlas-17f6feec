@@ -1,0 +1,102 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "Game Grammar",
+  "projectDescription": "A causal transformer that learns game rules and player behaviors by predicting gameplay event sequences",
+  "theme": "aspen",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/theory",
+              "concepts/event-streams",
+              "concepts/tokenization",
+              "concepts/transformer-architecture"
+            ]
+          },
+          {
+            "group": "Training",
+            "pages": [
+              "training/data-collection",
+              "training/model-training",
+              "training/evaluation"
+            ]
+          },
+          {
+            "group": "Games",
+            "pages": [
+              "games/snake",
+              "games/roadmap"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/core",
+              "api/model"
+            ]
+          },
+          {
+            "group": "Game & Agents",
+            "pages": [
+              "api/snake",
+              "api/agents"
+            ]
+          },
+          {
+            "group": "Data Pipeline",
+            "pages": [
+              "api/codec",
+              "api/vocab",
+              "api/data",
+              "api/validate"
+            ]
+          },
+          {
+            "group": "Scripts",
+            "pages": [
+              "api/scripts"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Pure Python transformer with custom autograd (zero dependencies)",
+    "Hybrid snapshot+delta tokenization (74-token vocabulary)",
+    "Event stream abstraction for game-agnostic learning",
+    "Three-tier validation system (structural, physical, rule validity)",
+    "Multiple agent types for diverse training data"
+  ],
+  "publicApiSurface": [
+    "GameGPT - Causal transformer model class",
+    "EventCodec - Event tokenization encoder/decoder",
+    "SnakeGame - Snake game implementation with event stream",
+    "RandomAgent, GreedyAgent, WallFollowerAgent - AI agents",
+    "play_episode() - Episode collection function",
+    "collect_episodes() - Batch episode generation",
+    "validity_rate() - Validation metrics",
+    "scripts/generate.py - Generate training episodes",
+    "scripts/train.py - Train the model",
+    "scripts/sample.py - Sample and validate sequences"
+  ]
+}
